@@ -1,14 +1,17 @@
+import { connection } from "next/server";
 import dbConnect from "@/lib/dbConnect";
 import UserModel from "@/model/User";
 import { z } from "zod";
 import { usernameValidation } from "@/schemas/signUpSchema";
-
 
 const UsernamequerySchema = z.object({
     username: usernameValidation
 });
 
 export async function GET(request: Request) {
+    // ✅ Yeh line add karein (try se pehle)
+    await connection();
+
     try {
         // Connect to database
         await dbConnect();
