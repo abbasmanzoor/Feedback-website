@@ -3,7 +3,6 @@ import UserModel from "@/model/User";
 import { z } from "zod";
 import { usernameValidation } from "@/schemas/signUpSchema";
 
-export const dynamic = 'force-dynamic';
 
 const UsernamequerySchema = z.object({
     username: usernameValidation
