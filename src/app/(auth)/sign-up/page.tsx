@@ -1,14 +1,14 @@
-
 "use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
-import { User, Mail, Lock, Loader2, Shield } from "lucide-react";
+import { User, Mail, Lock, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 const signUpSchema = z.object({
@@ -86,9 +86,15 @@ export default function SignUpPage() {
     <div className="flex flex-col items-center w-full py-10">
 
       {/* Logo Section */}
-      <div className="flex items-center gap-2 mb-6">
-        <div className="bg-deepForest p-2 rounded-xl">
-          <Shield className="w-8 h-8 text-warmBrass" />
+      <div className="flex items-center gap-3 mb-6">
+        <div className="bg-deepForest p-1.5 rounded-2xl shadow-md flex items-center justify-center">
+          <Image
+            src="/logo.png"
+            alt="True Feedback Logo"
+            width={48}
+            height={48}
+            className="w-12 h-12 object-contain rounded-xl"
+          />
         </div>
 
         <h1 className="text-2xl font-bold text-deepForest leading-tight">

@@ -2,10 +2,11 @@
 
 import { useState, Suspense } from "react";
 import { useParams } from "next/navigation";
+import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Loader2, Send, Sparkles, Shield } from "lucide-react";
+import { Loader2, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 const messageSchema = z.object({
@@ -82,8 +83,14 @@ function PublicProfileForm() {
       <div className="w-full max-w-2xl relative z-10 flex flex-col items-center mt-4">
         
         {/* Logo Header */}
-        <div className="flex items-center gap-2 mb-8 bg-white/80 backdrop-blur-md px-5 py-2.5 rounded-full shadow-sm border border-[#66745A]/20">
-          <Shield className="w-5 h-5 text-deepForest" />
+        <div className="flex items-center gap-2.5 mb-8 bg-white/80 backdrop-blur-md px-5 py-2.5 rounded-full shadow-sm border border-[#66745A]/20">
+          <Image
+            src="/logo.png"
+            alt="True Feedback Logo"
+            width={32}
+            height={32}
+            className="w-8 h-8 object-contain drop-shadow-sm"
+          />
           <h1 className="text-lg font-bold text-deepForest tracking-wide">True Feedback</h1>
         </div>
 

@@ -3,8 +3,9 @@
 import { useSession, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useCallback } from "react";
+import Image from "next/image";
 import { toast } from "sonner";
-import { Copy, Loader2, RefreshCw, Trash2, Shield, Check } from "lucide-react";
+import { Copy, Loader2, RefreshCw, Trash2, Check } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import {
   AlertDialog,
@@ -135,8 +136,14 @@ export default function DashboardPage() {
 
       {/* Navbar */}
       <nav className="bg-deepForest text-warmIvory px-6 md:px-12 py-4 flex justify-between items-center shadow-md relative z-10">
-        <div className="flex items-center gap-2">
-          <Shield className="w-5 h-5 text-warmBrass" />
+        <div className="flex items-center gap-2.5">
+          <Image
+            src="/logo.png"
+            alt="True Feedback Logo"
+            width={36}
+            height={36}
+            className="w-9 h-9 object-contain drop-shadow-md"
+          />
           <h1 className="text-xl font-bold tracking-wide">True Feedback</h1>
         </div>
         <div className="flex items-center gap-4">
