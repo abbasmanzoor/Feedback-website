@@ -1,69 +1,107 @@
+
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/dbConnect";
 import UserModel from "@/model/User";
+
 export const authOptions: NextAuthOptions = {
-    providers: [
-        CredentialsProvider({
-            id: "credentials", // <-- Extra spaces hataye
-            name: "Credentials", // <-- Extra spaces hataye
-            credentials: {
-                identifier: { label: "Email or Username", type: "text" }, // <-- email ki jagah identifier
-                password: { label: "Password", type: "password" }
-            },
-            async authorize(credentials: any): Promise<any> {
-                await dbConnect();
-                try {
-                    const user = await UserModel.findOne({
-                        $or: [
-                            { email: credentials.identifier },
-                            { username: credentials.identifier }
-                        ]
-                    });
-                    if (!user) {
-                        throw new Error('No user found with this email or username');
-                    }
-                    if (!user.isVerified) {
-                        throw new Error('Please verify your account before login');
-                    }
-                    const isPasswordCorrect = await bcrypt.compare(credentials.password, user.password);
-                    if (isPasswordCorrect) {
-                        return user;
-                    } else {
-                        throw new Error('Incorrect Password');
-                    }
-                } catch (err: any) {
-                    throw new Error(err.message); // <-- err.message use kiya
-                }
-            }
-        })
-    ],
-    callbacks: {
-        async jwt({ token, user }) {
-            if (user) {
-                token._id = user._id?.toString();
-                token.isVerified = user.isVerified;
-                token.isAcceptingMessages = user.isAcceptingMessages; // <-- Plural fixed
-                token.username = user.username;
-            }
-            return token;
+  providers: [
+    CredentialsProvider({
+      id: "credentials",
+      name: "Credentials",
+
+      credentials: {
+        identifier: {
+          label: "Email or Username",
+          type: "text",
         },
-        async session({ session, token }) {
-            if (token) {
-                session.user._id = token._id;
-                session.user.isVerified = token.isVerified;
-                session.user.isAcceptingMessages = token.isAcceptingMessages; // <-- Plural fixed
-                session.user.username = token.username;
-            }
-            return session;
+        password: {
+          label: "Password",
+          type: "password",
+        },
+      },
+
+      async authorize(credentials: any): Promise<any> {
+        await dbConnect();
+
+        if (!credentials?.identifier || !credentials?.password) {
+          return null;
         }
+
+        try {
+          const identifier = credentials.identifier.trim();
+
+          const user = await UserModel.findOne({
+            $or: [
+              { email: identifier.toLowerCase() },
+              { username: identifier },
+            ],
+          });
+
+          if (!user) {
+            return null;
+          }
+
+          // No email verification check required
+          const isPasswordCorrect = await bcrypt.compare(
+            credentials.password,
+            user.password
+          );
+
+          if (!isPasswordCorrect) {
+            return null;
+          }
+
+          return {
+            id: user._id.toString(),
+            _id: user._id.toString(),
+            username: user.username,
+            email: user.email,
+            isVerified: user.isVerified,
+            isAcceptingMessages: user.isAcceptingMessages,
+          };
+
+        } catch (error) {
+          console.error("Authentication error:", error);
+          return null;
+        }
+      },
+    }),
+  ],
+
+  callbacks: {
+    async jwt({ token, user }) {
+      if (user) {
+        token._id = (user as any)._id;
+        token.username = (user as any).username;
+        token.isVerified = (user as any).isVerified;
+        token.isAcceptingMessages = (user as any).isAcceptingMessages;
+      }
+
+      return token;
     },
-    pages: {
-        signIn: "/sign-in"
+
+    async session({ session, token }) {
+      if (session.user) {
+        (session.user as any)._id = token._id;
+        (session.user as any).username = token.username;
+        (session.user as any).isVerified = token.isVerified;
+        (session.user as any).isAcceptingMessages =
+          token.isAcceptingMessages;
+      }
+
+      return session;
     },
-    session: {
-        strategy: 'jwt'
-    },
-    secret: process.env.NEXTAUTH_SECRET,
-}
+  },
+
+  pages: {
+    signIn: "/sign-in",
+  },
+
+  session: {
+    strategy: "jwt",
+  },
+
+  secret: process.env.NEXTAUTH_SECRET,
+};

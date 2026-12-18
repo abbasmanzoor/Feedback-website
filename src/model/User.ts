@@ -1,3 +1,4 @@
+
 import mongoose, { Schema, Document } from 'mongoose';
 
 export interface Message extends Document {
@@ -21,10 +22,10 @@ export interface User extends Document {
     username: string;
     email: string;
     password: string;
-    verificationCode: string; 
+    verificationCode?: string;
     isVerified: boolean;
-    verificationCodeExpiry: Date; 
-    isAcceptingMessages: boolean; 
+    verificationCodeExpiry?: Date;
+    isAcceptingMessages: boolean;
     messages: Message[];
 }
 
@@ -37,34 +38,37 @@ const UserSchema: Schema<User> = new Schema({
     },
     email: {
         type: String,
-        required: [true, "Email is required"], 
+        required: [true, "Email is required"],
         unique: true,
+        lowercase: true,
+        trim: true,
         match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Please use a valid email"]
     },
     password: {
         type: String,
         required: [true, "Password is required"]
-        // Yahan se match (regex) hata diya hai kyunke password hash ban kar aata hai
     },
-    verificationCode: { 
+    verificationCode: {
         type: String,
-        required: [true, "verify code is required"],
+        required: false
     },
-    verificationCodeExpiry: { 
+    verificationCodeExpiry: {
         type: Date,
-        required: [true, "verify code expiry is required"],
+        required: false
     },
     isVerified: {
         type: Boolean,
-        default: false,
+        default: true
     },
-    isAcceptingMessages: { 
+    isAcceptingMessages: {
         type: Boolean,
-        default: true,
+        default: true
     },
     messages: [MessageSchema]
 });
 
-const UserModel = (mongoose.models.User as mongoose.Model<User>) || mongoose.model<User>("User", UserSchema);
+const UserModel =
+    (mongoose.models.User as mongoose.Model<User>) ||
+    mongoose.model<User>("User", UserSchema);
 
 export default UserModel;

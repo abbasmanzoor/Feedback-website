@@ -1,92 +1,120 @@
+
 import dbConnect from "@/lib/dbConnect";
 import UserModel from "@/model/User";
 import bcrypt from "bcryptjs";
-import { sendVerificationEmail } from "@/helpers/sendVerificationEmail";
 
 export async function POST(request: Request) {
+  try {
     await dbConnect();
-    try {
-        const { username, email, password } = await request.json();
-        
-        const existingUserVerifiedByUsername = await UserModel.findOne({
-            username,
-            isVerified: true
-        });
-        
-        if (existingUserVerifiedByUsername) {
-            return Response.json({
-                success: false,
-                message: "Username is already taken"
-            }, { status: 400 });
-        }
 
-        const existingUserByEmail = await UserModel.findOne({ email });
-        
-        // 6 digit ka verification code generate karne ke liye
-        const verifyCode = Math.floor(100000 + Math.random() * 900000).toString();
-        
-        if (existingUserByEmail) {
-            if (existingUserByEmail.isVerified) {
-                return Response.json({
-                    success: false,
-                    message: "User already exists with this Email."
-                }, { status: 400 });
-            } else {
-                // Agar user hai par verified nahi hai
-                const hashedPassword = await bcrypt.hash(password, 10);
-                existingUserByEmail.password = hashedPassword;
-                existingUserByEmail.verificationCode = verifyCode;
-                existingUserByEmail.verificationCodeExpiry = new Date(Date.now() + 3600000); // 1 hour expiry
-                await existingUserByEmail.save();
-            }
-        } else {
-            // Agar user bilkul naya hai
-            const hashedPassword = await bcrypt.hash(password, 10);
-            const expiryDate = new Date();
-            expiryDate.setHours(expiryDate.getHours() + 1);
-            
-            const newUser = new UserModel({
-                username,
-                email,
-                password: hashedPassword, // <-- Yahan ab dono jagah 'hashedPassword' hai
-                verificationCode: verifyCode,
-                verificationCodeExpiry: expiryDate,
-                isVerified: false,
-                isAcceptingMessages: true,
-                messages: []
-            });
-            await newUser.save();
-        }
+    const { username, email, password } = await request.json();
 
-        // Send Verification Email
-        const emailResponse = await sendVerificationEmail(
-            email,
-            username,
-            verifyCode,
-        );
-        
-        if (!emailResponse.success) {
-            return Response.json({
-                success: false,
-                message: emailResponse.message
-            }, { status: 500 });
-        }
-        
-        return Response.json({
-            success: true,
-            message: "User registered successfully, please verify your email"
-        }, { status: 201 });
-
-    } catch (error) {
-        console.error("Error registering user", error);
-        return Response.json(
-            {
-                success: false,
-                message: "Error registering user"
-            },
-            {
-                status: 500
-            }
-        );
+    // Basic validation
+    if (!username || !email || !password) {
+      return Response.json(
+        {
+          success: false,
+          message: "All fields are required.",
+        },
+        { status: 400 }
+      );
     }
+
+    const normalizedUsername = username.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (normalizedUsername.length < 2) {
+      return Response.json(
+        {
+          success: false,
+          message: "Username must be at least 2 characters.",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (password.length < 6) {
+      return Response.json(
+        {
+          success: false,
+          message: "Password must be at least 6 characters.",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Check existing username
+    const existingUsername = await UserModel.findOne({
+      username: normalizedUsername,
+    });
+
+    if (existingUsername) {
+      return Response.json(
+        {
+          success: false,
+          message: "Username is already taken.",
+        },
+        { status: 409 }
+      );
+    }
+
+    // Check existing email
+    const existingEmail = await UserModel.findOne({
+      email: normalizedEmail,
+    });
+
+    if (existingEmail) {
+      return Response.json(
+        {
+          success: false,
+          message: "An account with this email already exists.",
+        },
+        { status: 409 }
+      );
+    }
+
+    // Hash password
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // Create new user
+    const newUser = new UserModel({
+      username: normalizedUsername,
+      email: normalizedEmail,
+      password: hashedPassword,
+      isVerified: true,
+      isAcceptingMessages: true,
+      messages: [],
+    });
+
+    await newUser.save();
+
+    return Response.json(
+      {
+        success: true,
+        message: "Account created successfully!",
+      },
+      { status: 201 }
+    );
+
+  } catch (error: any) {
+    console.error("Signup error:", error);
+
+    if (error.code === 11000) {
+      return Response.json(
+        {
+          success: false,
+          message: "Username or email already exists.",
+        },
+        { status: 409 }
+      );
+    }
+
+    return Response.json(
+      {
+        success: false,
+        message: "Something went wrong. Please try again.",
+      },
+      { status: 500 }
+    );
+  }
 }
